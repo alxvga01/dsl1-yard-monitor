@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-store">
 <title>DSL1 — Cuadre de Rutas</title>
-<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-5 -->
+<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-6 -->
 <style>
 :root {
   --bg: #f0f2f5; --surface: #ffffff; --text: #1a1e2e; --sec: #5a6478; --muted: #8a93a6;
@@ -87,6 +87,10 @@ body { min-height: 100vh; padding-bottom: 40px; }
 .b-quitar { background: #fff; color: var(--sec); border-color: var(--border) !important; }
 .card button:disabled { opacity: .5; }
 @keyframes latido { 50% { transform: scale(1.03); } }
+.ola-hdr { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 10px;
+  color: #fff; font-size: 16px; font-weight: 900; margin-top: 4px; }
+.ola-hdr span { font-size: 13px; font-weight: 700; opacity: .95; }
+.ola-1 { background: #1565C0; } .ola-2 { background: #E65100; } .ola-x { background: #78909C; }
 .vacio { text-align: center; color: var(--sec); padding: 40px 20px; font-size: 15px; font-weight: 700; }
 
 /* Modal de alerta */
@@ -394,7 +398,18 @@ function render() {
   var html = '';
   if (!rutas.length) html = '<div class="vacio">Todavía no hay rutas en el yard.<br>Aparecerán aquí conforme vayan ingresando.</div>';
   else if (!lista.length) html = '<div class="vacio">No hay rutas que coincidan con "' + esc(filtro) + '".</div>';
+  var pesoOla = function(o){ return o === '1' ? 0 : (o === '2' ? 1 : 2); };
+  lista = lista.slice().sort(function(a, b){ return (pesoOla(a.o) - pesoOla(b.o)) || (a.c - b.c); });
+  var olaActual = null;
   lista.forEach(function(x){
+    var oKey = (x.o === '1' || x.o === '2') ? x.o : '?';
+    if (oKey !== olaActual) {
+      olaActual = oKey;
+      var deOla = lista.filter(function(y){ return ((y.o === '1' || y.o === '2') ? y.o : '?') === oKey; });
+      var okO = deOla.filter(function(y){ return y.e && y.e.e === 'ok'; }).length;
+      html += '<div class="ola-hdr ola-' + (oKey === '?' ? 'x' : oKey) + '">' + (oKey === '?' ? 'Sin Ola' : 'Ola ' + oKey) +
+        '<span>' + deOla.length + ' en yard · ✅ ' + okO + '</span></div>';
+    }
     var e = x.e ? x.e.e : 'pendiente';
     var cls = (e === 'ok' || e === 'alerta' || e === 'resuelta') ? e : '';
     html += '<div class="card ' + cls + '">';
