@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-store">
 <title>DSL1 — Cuadre de Rutas</title>
-<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-2 -->
+<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-5 -->
 <style>
 :root {
   --bg: #f0f2f5; --surface: #ffffff; --text: #1a1e2e; --sec: #5a6478; --muted: #8a93a6;
@@ -73,6 +73,7 @@ body { min-height: 100vh; padding-bottom: 40px; }
 .card .cant { margin: 4px 0 2px; display: flex; align-items: baseline; gap: 8px; }
 .card .cant b { font-size: 40px; font-weight: 900; line-height: 1; }
 .card .cant span { font-size: 14px; color: var(--sec); font-weight: 700; }
+.card .ajuste { font-size: 13px; font-weight: 700; color: #E65100; background: #FFF3E0; border-radius: 8px; padding: 6px 8px; margin: 4px 0; }
 .card .sindato { font-size: 15px; color: var(--muted); font-weight: 700; margin: 8px 0; }
 .card .estado { font-size: 13px; font-weight: 700; margin: 6px 0 2px; }
 .card.ok .estado { color: var(--ok); }
@@ -109,6 +110,9 @@ body { min-height: 100vh; padding-bottom: 40px; }
   flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; gap: 10px; }
 #cortina.activa { display: flex; }
 #cortina b { font-size: 20px; }
+/* La insignia "Powered by Netlify" tapaba el botón de enviar alerta */
+#nl-badge-frame { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+.modal .caja { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 960; padding: 12px 18px;
   border-radius: 10px; font-size: 15px; font-weight: 800; color: #fff; background: #333; display: none; max-width: 90%; text-align: center; }
 #toast.ok { background: var(--ok); } #toast.error { background: var(--alert); }
@@ -219,6 +223,50 @@ function idCelular() {
   return d;
 }
 
+// Modelo / sistema del celular. Un navegador NO puede leer el número de teléfono, IMEI ni
+// número de serie; lo más que permite es el modelo (Android) y el sistema operativo.
+var EQUIPO = '';
+function marcaDeModelo(m) {
+  var u = String(m || '').toUpperCase();
+  if (/^SM-/.test(u)) return 'Samsung ' + m;
+  if (/^MOTO|^XT\d/.test(u)) return 'Motorola ' + m;
+  if (/^(M2|2[0-9]{3}|REDMI|POCO)/.test(u)) return 'Xiaomi ' + m;
+  if (/^(CPH|RMX)/.test(u)) return (u.indexOf('RMX') === 0 ? 'Realme ' : 'Oppo ') + m;
+  if (/^(TECNO|INFINIX|ZTE|NOKIA|LG|PIXEL)/.test(u)) return m;
+  return m;
+}
+function detectarEquipo(cb) {
+  var ua = navigator.userAgent || '';
+  var so = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) ? 'iPad' : (/Android/.test(ua) ? 'Android' : (/Windows/.test(ua) ? 'Windows' : (/Mac OS/.test(ua) ? 'Mac' : 'Otro'))));
+  var ver = '';
+  var mi = ua.match(/OS (\d+)[_.](\d+)/); if (mi && (so === 'iPhone' || so === 'iPad')) ver = mi[1] + '.' + mi[2];
+  var ma = ua.match(/Android (\d+(\.\d+)?)/); if (ma) ver = ma[1];
+  var modelo = '';
+  var mm = ua.match(/Android [^;)]*;\s*([^;)]+?)(\s+Build|\))/); if (mm && mm[1] && mm[1] !== 'K') modelo = mm[1].trim();
+  var nav = /CriOS|Chrome/.test(ua) && !/Edg|SamsungBrowser/.test(ua) ? 'Chrome' : (/SamsungBrowser/.test(ua) ? 'Samsung Internet' : (/Firefox|FxiOS/.test(ua) ? 'Firefox' : (/Edg/.test(ua) ? 'Edge' : (/Safari/.test(ua) ? 'Safari' : 'Navegador'))));
+  var armar = function(){
+    var partes = [];
+    partes.push(modelo ? marcaDeModelo(modelo) : so);
+    if (ver) partes.push((so === 'Android' ? 'Android ' : (so === 'iPhone' || so === 'iPad' ? 'iOS ' : '')) + ver);
+    partes.push(nav);
+    partes.push(screen.width + 'x' + screen.height);
+    EQUIPO = partes.join(' · ');
+    if (cb) cb(EQUIPO);
+  };
+  // Chrome en Android esconde el modelo en el texto del navegador; se pide aparte
+  try {
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function(v){
+        if (v && v.model) modelo = v.model;
+        if (v && v.platformVersion && so === 'Android' && !ver) ver = String(v.platformVersion).split('.')[0];
+        armar();
+      }).catch(armar);
+      return;
+    }
+  } catch(e) {}
+  armar();
+}
+
 // Lectura/escritura al servidor (JSONP, con tiempo límite)
 function llamar(params, cb) {
   var cbName = 'cq_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
@@ -246,6 +294,8 @@ function mensajeMotivo(m) {
     token: 'Este QR ya no es válido. Escanea el QR del día.',
     formato: 'Escribe tu login sin espacios (solo letras, números, punto o guion).',
     otro_cel: 'Este login ya está abierto en otro celular. Pide a liderazgo que lo libere.',
+    no_aut: 'Ese login no está en la lista de AAs autorizados. Revisa que esté bien escrito o pide a liderazgo que te agregue.',
+    sin_lista: 'Liderazgo todavía no carga la lista de AAs autorizados. Intenta en un momento.',
     bloqueado: 'Tu acceso fue bloqueado por liderazgo.',
     sin_sesion: 'Tu sesión terminó. Vuelve a entrar.',
     ruta: 'Esa ruta ya no está en el yard.',
@@ -264,7 +314,7 @@ function manejarRechazo(r) {
     document.getElementById('sinQRtexto').textContent = mensajeMotivo('token');
     detenerPoll(); pantalla('pSinQR'); return true;
   }
-  if (m === 'otro_cel' || m === 'bloqueado' || m === 'sin_sesion' || m === 'formato' || m === 'dispositivo') {
+  if (m === 'otro_cel' || m === 'bloqueado' || m === 'sin_sesion' || m === 'formato' || m === 'dispositivo' || m === 'no_aut' || m === 'sin_lista') {
     borrarLocal('cq_sesion');
     detenerPoll(); LOGIN = ''; actualizarMarca();
     pantalla('pLogin');
@@ -281,7 +331,7 @@ function entrar() {
   if (!/^[a-z0-9._-]{2,30}$/.test(login)) { msg.textContent = mensajeMotivo('formato'); return; }
   var btn = document.getElementById('btnEntrar');
   btn.disabled = true; btn.textContent = 'Entrando...'; msg.textContent = '';
-  llamar({ op: 'login', t: TOKEN, login: login, dev: DEV }, function(r){
+  llamar({ op: 'login', t: TOKEN, login: login, dev: DEV, eq: EQUIPO }, function(r){
     btn.disabled = false; btn.textContent = 'Entrar';
     if (!r.ok) { if (!manejarRechazo(r)) msg.textContent = mensajeMotivo(r.motivo); return; }
     LOGIN = r.login;
@@ -350,7 +400,8 @@ function render() {
     html += '<div class="card ' + cls + '">';
     html += '<div class="fila1"><span class="ruta">' + esc(x.r) + '</span><span class="cajon">' + (x.c ? 'Cajón ' + x.c : '') + '</span></div>';
     if (x.s === null || x.s === undefined) html += '<div class="sindato">Sin cantidad en el cuadre</div>';
-    else html += '<div class="cant"><b>' + esc(x.s) + '</b><span>paquetes (Stowed)</span></div>';
+    else html += '<div class="cant"><b' + (x.aj ? ' style="color:#E65100"' : '') + '>' + esc(x.s) + '</b><span>paquetes' + (x.aj ? '' : ' (Stowed)') + '</span></div>';
+    if (x.aj) html += '<div class="ajuste">✏️ Ajustada por liderazgo' + (x.aj.o !== null && x.aj.o !== undefined ? ' (SCC: ' + esc(x.aj.o) + ')' : '') + (x.aj.a ? ' · autorizó ' + esc(x.aj.a) : '') + (x.aj.n ? '<br>' + esc(x.aj.n) : '') + '</div>';
     if (e === 'ok') html += '<div class="estado">✅ Cuadrada · ' + esc(x.e.l) + ' · ' + hm(x.e.h) + '</div>';
     else if (e === 'alerta') html += '<div class="estado">⚠️ ' + esc(x.e.m) + ' · ' + esc(x.e.l) + ' · ' + hm(x.e.h) + '<br>Esperando a liderazgo</div>';
     else if (e === 'resuelta') html += '<div class="estado">✔ Alerta revisada por liderazgo · ' + hm(x.e.h) + '</div>';
@@ -416,7 +467,7 @@ function enviarAlerta() {
   if (alertaMotivo === 'Otro' && !c) { toast('Escribe un comentario para "Otro"', 'error'); return; }
   var ruta = alertaRuta;
   cerrarAlerta();
-  accion({ op: 'alerta', ruta: ruta, m: alertaMotivo, c: c }, '⚠️ Alerta de ' + ruta + ' enviada a liderazgo');
+  accion({ op: 'alerta', ruta: ruta, m: alertaMotivo, com: c }, '⚠️ Alerta de ' + ruta + ' enviada a liderazgo');
 }
 
 // ---------- Confidencialidad ----------
@@ -457,6 +508,7 @@ setInterval(function(){ if (LOGIN) revisarRed(); }, 5000);
     if (kv[0] === 't') TOKEN = decodeURIComponent(kv[1] || '');
   }
   DEV = idCelular();
+  detectarEquipo();
   // El código del QR se guarda solo por el día, para que recargar la página no saque al AA
   var tGuardado = null;
   try { tGuardado = JSON.parse(leerLocal('cq_t') || 'null'); } catch(e) {}
