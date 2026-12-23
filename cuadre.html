@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>DSL1 — Cuadre de Rutas</title>
+<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-2 -->
+<style>
+:root {
+  --bg: #f0f2f5; --surface: #ffffff; --text: #1a1e2e; --sec: #5a6478; --muted: #8a93a6;
+  --border: #dde2ea; --ok: #2E7D32; --okbg: #E8F5E9; --alert: #d32f2f; --alertbg: #FFEBEE;
+  --res: #5E35B1; --resbg: #EDE7F6; --accent: #1565C0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body { min-height: 100vh; padding-bottom: 40px; }
+@media print { body { display: none !important; } }
+
+.pantalla { display: none; }
+.pantalla.activa { display: block; }
+
+/* Encabezado */
+.top { position: sticky; top: 0; z-index: 50; background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.top h1 { font-size: 17px; font-weight: 800; }
+.top .quien { font-size: 13px; color: var(--sec); font-weight: 700; }
+.top button { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 6px 10px;
+  font-size: 13px; font-weight: 700; color: var(--sec); }
+
+/* Entrada */
+.centro { max-width: 420px; margin: 0 auto; padding: 40px 20px; text-align: center; }
+.centro .logo { font-size: 44px; margin-bottom: 8px; }
+.centro h2 { font-size: 22px; margin-bottom: 6px; }
+.centro p { color: var(--sec); font-size: 15px; margin-bottom: 18px; line-height: 1.4; }
+.centro input { width: 100%; font-size: 20px; font-weight: 700; padding: 14px; border: 2px solid var(--border);
+  border-radius: 10px; text-align: center; text-transform: lowercase; background: #fff; color: #111;
+  -webkit-user-select: text; user-select: text; }
+.centro input:focus { outline: none; border-color: var(--accent); }
+.btn-grande { width: 100%; margin-top: 14px; padding: 15px; font-size: 18px; font-weight: 800; border: none;
+  border-radius: 10px; background: var(--accent); color: #fff; }
+.btn-grande:disabled { opacity: .6; }
+.msg { margin-top: 14px; font-size: 14px; font-weight: 700; min-height: 20px; }
+.msg.error { color: var(--alert); }
+
+/* Resumen */
+.resumen { display: flex; gap: 8px; padding: 12px 14px 4px; }
+.resumen div { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 8px 4px; text-align: center; }
+.resumen b { display: block; font-size: 22px; }
+.resumen span { font-size: 11px; color: var(--sec); font-weight: 700; text-transform: uppercase; }
+.aviso { margin: 8px 14px 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 700;
+  background: #FFF8E1; color: #8D6E00; border: 1px solid #FFE082; display: none; }
+.buscar { padding: 10px 14px 0; }
+.buscar input { width: 100%; padding: 11px 12px; font-size: 16px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fff; color: #111; -webkit-user-select: text; user-select: text; text-transform: uppercase; }
+
+/* Tarjetas de ruta */
+.lista { padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card { background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.card.ok { border-color: var(--ok); background: var(--okbg); }
+.card.alerta { border-color: var(--alert); background: var(--alertbg); }
+.card.resuelta { border-color: var(--res); background: var(--resbg); }
+.card .fila1 { display: flex; justify-content: space-between; align-items: baseline; }
+.card .ruta { font-size: 24px; font-weight: 900; }
+.card .cajon { font-size: 13px; font-weight: 800; color: var(--sec); }
+.card .cant { margin: 4px 0 2px; display: flex; align-items: baseline; gap: 8px; }
+.card .cant b { font-size: 40px; font-weight: 900; line-height: 1; }
+.card .cant span { font-size: 14px; color: var(--sec); font-weight: 700; }
+.card .sindato { font-size: 15px; color: var(--muted); font-weight: 700; margin: 8px 0; }
+.card .estado { font-size: 13px; font-weight: 700; margin: 6px 0 2px; }
+.card.ok .estado { color: var(--ok); }
+.card.alerta .estado { color: var(--alert); }
+.card.resuelta .estado { color: var(--res); }
+.card .btns { display: flex; gap: 8px; margin-top: 10px; }
+.card .btns button { flex: 1; padding: 13px 6px; font-size: 16px; font-weight: 800; border-radius: 10px; border: 2px solid; }
+.b-ok { background: var(--ok); color: #fff; border-color: var(--ok) !important; }
+.b-ok.confirmar { background: #1B5E20; animation: latido .8s infinite; }
+.b-alerta { background: #fff; color: var(--alert); border-color: var(--alert) !important; }
+.b-quitar { background: #fff; color: var(--sec); border-color: var(--border) !important; }
+.card button:disabled { opacity: .5; }
+@keyframes latido { 50% { transform: scale(1.03); } }
+.vacio { text-align: center; color: var(--sec); padding: 40px 20px; font-size: 15px; font-weight: 700; }
+
+/* Modal de alerta */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: none;
+  align-items: flex-end; justify-content: center; }
+.modal.activa { display: flex; }
+.modal .caja { background: #fff; width: 100%; max-width: 520px; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
+.modal h3 { font-size: 19px; margin-bottom: 12px; }
+.motivos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.motivos button { padding: 14px 6px; font-size: 15px; font-weight: 800; border-radius: 10px; border: 2px solid var(--border);
+  background: #fff; color: var(--text); }
+.motivos button.sel { border-color: var(--alert); background: var(--alertbg); color: var(--alert); }
+.modal textarea { width: 100%; margin-top: 10px; min-height: 70px; padding: 10px; font-size: 15px; border-radius: 10px;
+  border: 1px solid var(--border); font-family: inherit; color: #111; -webkit-user-select: text; user-select: text; }
+.modal .acciones { display: flex; gap: 8px; margin-top: 12px; }
+.modal .acciones button { flex: 1; padding: 14px; font-size: 16px; font-weight: 800; border-radius: 10px; border: none; }
+
+/* Confidencialidad */
+#marca { position: fixed; inset: 0; pointer-events: none; z-index: 900; background-repeat: repeat; }
+#cortina { position: fixed; inset: 0; z-index: 950; background: #1a1e2e; color: #fff; display: none;
+  flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; gap: 10px; }
+#cortina.activa { display: flex; }
+#cortina b { font-size: 20px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 960; padding: 12px 18px;
+  border-radius: 10px; font-size: 15px; font-weight: 800; color: #fff; background: #333; display: none; max-width: 90%; text-align: center; }
+#toast.ok { background: var(--ok); } #toast.error { background: var(--alert); }
+</style>
+</head>
+<body oncontextmenu="return false">
+
+<div id="marca"></div>
+<div id="cortina" onclick="intentarMostrar()"><b>🔒 Contenido oculto</b><span>Toca para continuar</span></div>
+<div id="toast"></div>
+
+<!-- Sin QR / QR vencido -->
+<div class="pantalla" id="pSinQR">
+  <div class="centro">
+    <div class="logo">📦</div>
+    <h2>Cuadre de Rutas · DSL1</h2>
+    <p id="sinQRtexto">Escanea el código QR del día que te muestra liderazgo para entrar.</p>
+  </div>
+</div>
+
+<!-- Login -->
+<div class="pantalla" id="pLogin">
+  <div class="centro">
+    <div class="logo">📦</div>
+    <h2>Cuadre de Rutas · DSL1</h2>
+    <p>Escribe tu login de Amazon para entrar.</p>
+    <input id="inLogin" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tu login" maxlength="30"
+      onkeydown="if(event.key==='Enter') entrar()">
+    <button class="btn-grande" id="btnEntrar" onclick="entrar()">Entrar</button>
+    <div class="msg error" id="msgLogin"></div>
+  </div>
+</div>
+
+<!-- Principal -->
+<div class="pantalla" id="pMain">
+  <div class="top">
+    <div><h1>📦 Cuadre de Rutas</h1><div class="quien" id="quien"></div></div>
+    <button onclick="salir()">Salir</button>
+  </div>
+  <div class="resumen">
+    <div><b id="nYard">0</b><span>En yard</span></div>
+    <div><b id="nOk" style="color:var(--ok)">0</b><span>✅ Cuadradas</span></div>
+    <div><b id="nAl" style="color:var(--alert)">0</b><span>⚠️ Alertas</span></div>
+  </div>
+  <div class="aviso" id="avisoCuadre">Liderazgo todavía no carga el cuadre del día. Las cantidades aparecerán cuando lo carguen.</div>
+  <div class="aviso" id="avisoRed" style="background:#FFEBEE;color:#b71c1c;border-color:#ef9a9a;">Sin conexión con el servidor. Revisa tu internet.</div>
+  <div class="buscar"><input id="inBuscar" type="text" placeholder="Buscar ruta (ej. SV12)" oninput="render()"></div>
+  <div class="lista" id="lista"></div>
+</div>
+
+<!-- Modal: alerta -->
+<div class="modal" id="mAlerta">
+  <div class="caja">
+    <h3 id="mAlertaTitulo">⚠️ Alerta</h3>
+    <div class="motivos" id="motivos"></div>
+    <textarea id="inComentario" maxlength="120" placeholder="Comentario (obligatorio si es 'Otro')"></textarea>
+    <div class="acciones">
+      <button style="background:#e0e4ea;color:#333" onclick="cerrarAlerta()">Cancelar</button>
+      <button style="background:var(--alert);color:#fff" id="btnEnviarAlerta" onclick="enviarAlerta()">Enviar alerta</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxc--pO2mdCnkUiP58pQiY6spyvaaminmpeOsyP9IeougldfRgLYiYuesCMg5yQ1Q-1Kg/exec';
+var MOTIVOS = ['Faltan paquetes', 'Sobran paquetes', 'Paquete dañado', 'Otro'];
+
+var TOKEN = '';
+var LOGIN = '';
+var DEV = '';
+var rutas = [];
+var cargado = false;
+var confirmando = null, confirmTimer = null;
+var alertaRuta = null, alertaMotivo = '';
+var pollTimer = null, ultimaOk = Date.now(), enviando = false;
+
+// ---------- Utilidades ----------
+function hoyStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function hm(h) { return String(h || '').substring(0, 5); }
+function toast(msg, tipo) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.className = tipo || ''; t.style.display = 'block';
+  clearTimeout(t._tm); t._tm = setTimeout(function(){ t.style.display = 'none'; }, 3000);
+}
+function pantalla(id) {
+  ['pSinQR', 'pLogin', 'pMain'].forEach(function(p){ document.getElementById(p).classList.toggle('activa', p === id); });
+}
+function leerLocal(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+function borrarLocal(k) { try { localStorage.removeItem(k); } catch(e) {} }
+
+function idCelular() {
+  var d = leerLocal('cq_dev');
+  if (!d || d.length < 16) {
+    var a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    d = 'c' + Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+    guardarLocal('cq_dev', d);
+  }
+  return d;
+}
+
+// Lectura/escritura al servidor (JSONP, con tiempo límite)
+function llamar(params, cb) {
+  var cbName = 'cq_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  var listo = false;
+  var s = document.createElement('script');
+  var fin = function(data) {
+    if (listo) return; listo = true;
+    clearTimeout(lim);
+    window[cbName] = function(){ try { delete window[cbName]; } catch(e) {} };
+    if (s.parentNode) s.parentNode.removeChild(s);
+    cb(data || { ok: false, motivo: 'red' });
+  };
+  window[cbName] = function(d){ fin(d); };
+  var lim = setTimeout(function(){ fin({ ok: false, motivo: 'red' }); }, 20000);
+  var url = WEBAPP_URL + '?section=cuadre_aa';
+  for (var k in params) url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+  url += '&callback=' + cbName + '&_=' + Date.now();
+  s.src = url;
+  s.onerror = function(){ fin({ ok: false, motivo: 'red' }); };
+  document.body.appendChild(s);
+}
+
+function mensajeMotivo(m) {
+  return ({
+    token: 'Este QR ya no es válido. Escanea el QR del día.',
+    formato: 'Escribe tu login sin espacios (solo letras, números, punto o guion).',
+    otro_cel: 'Este login ya está abierto en otro celular. Pide a liderazgo que lo libere.',
+    bloqueado: 'Tu acceso fue bloqueado por liderazgo.',
+    sin_sesion: 'Tu sesión terminó. Vuelve a entrar.',
+    ruta: 'Esa ruta ya no está en el yard.',
+    dispositivo: 'No se pudo identificar este celular. Abre la página en el navegador normal (no en incógnito).',
+    ocupado: 'El servidor está ocupado. Intenta de nuevo.',
+    red: 'Sin conexión con el servidor. Intenta de nuevo.',
+    error: 'Ocurrió un error. Intenta de nuevo.'
+  })[m] || 'No se pudo completar. Intenta de nuevo.';
+}
+
+// Si el servidor rechaza el acceso, regresar a la pantalla que corresponda
+function manejarRechazo(r) {
+  var m = r && r.motivo;
+  if (m === 'token') {
+    borrarLocal('cq_sesion'); borrarLocal('cq_t');
+    document.getElementById('sinQRtexto').textContent = mensajeMotivo('token');
+    detenerPoll(); pantalla('pSinQR'); return true;
+  }
+  if (m === 'otro_cel' || m === 'bloqueado' || m === 'sin_sesion' || m === 'formato' || m === 'dispositivo') {
+    borrarLocal('cq_sesion');
+    detenerPoll(); LOGIN = ''; actualizarMarca();
+    pantalla('pLogin');
+    document.getElementById('msgLogin').textContent = mensajeMotivo(m);
+    return true;
+  }
+  return false;
+}
+
+// ---------- Entrada ----------
+function entrar() {
+  var login = document.getElementById('inLogin').value.trim().toLowerCase();
+  var msg = document.getElementById('msgLogin');
+  if (!/^[a-z0-9._-]{2,30}$/.test(login)) { msg.textContent = mensajeMotivo('formato'); return; }
+  var btn = document.getElementById('btnEntrar');
+  btn.disabled = true; btn.textContent = 'Entrando...'; msg.textContent = '';
+  llamar({ op: 'login', t: TOKEN, login: login, dev: DEV }, function(r){
+    btn.disabled = false; btn.textContent = 'Entrar';
+    if (!r.ok) { if (!manejarRechazo(r)) msg.textContent = mensajeMotivo(r.motivo); return; }
+    LOGIN = r.login;
+    guardarLocal('cq_sesion', JSON.stringify({ f: hoyStr(), t: TOKEN, l: LOGIN }));
+    abrirMain(r);
+  });
+}
+
+function salir() {
+  if (!confirm('¿Salir del cuadre?')) return;
+  borrarLocal('cq_sesion');
+  detenerPoll(); LOGIN = ''; rutas = []; actualizarMarca();
+  document.getElementById('lista').innerHTML = '';
+  document.getElementById('inLogin').value = '';
+  pantalla('pLogin');
+}
+
+function abrirMain(r) {
+  document.getElementById('quien').textContent = LOGIN;
+  actualizarMarca();
+  pantalla('pMain');
+  aplicar(r);
+  iniciarPoll();
+}
+
+// ---------- Datos ----------
+function aplicar(r) {
+  if (!r || !r.ok) return;
+  ultimaOk = Date.now();
+  rutas = r.rutas || [];
+  cargado = !!r.cargado;
+  render();
+}
+
+function consultar() {
+  if (!LOGIN || enviando || document.hidden) return;
+  llamar({ op: 'estado', t: TOKEN, login: LOGIN, dev: DEV }, function(r){
+    if (r.ok) { aplicar(r); }
+    else if (!manejarRechazo(r)) { /* error de red: se conserva lo último */ }
+    revisarRed();
+  });
+}
+function revisarRed() {
+  document.getElementById('avisoRed').style.display = (Date.now() - ultimaOk > 25000) ? 'block' : 'none';
+}
+function iniciarPoll() { detenerPoll(); pollTimer = setInterval(consultar, 8000); }
+function detenerPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+function render() {
+  if (!LOGIN) return;
+  var filtro = (document.getElementById('inBuscar').value || '').trim().toUpperCase();
+  var nOk = 0, nAl = 0;
+  rutas.forEach(function(x){ if (x.e && x.e.e === 'ok') nOk++; if (x.e && x.e.e === 'alerta') nAl++; });
+  document.getElementById('nYard').textContent = rutas.length;
+  document.getElementById('nOk').textContent = nOk;
+  document.getElementById('nAl').textContent = nAl;
+  document.getElementById('avisoCuadre').style.display = cargado ? 'none' : 'block';
+
+  var lista = rutas.filter(function(x){ return !filtro || x.r.indexOf(filtro) > -1; });
+  var html = '';
+  if (!rutas.length) html = '<div class="vacio">Todavía no hay rutas en el yard.<br>Aparecerán aquí conforme vayan ingresando.</div>';
+  else if (!lista.length) html = '<div class="vacio">No hay rutas que coincidan con "' + esc(filtro) + '".</div>';
+  lista.forEach(function(x){
+    var e = x.e ? x.e.e : 'pendiente';
+    var cls = (e === 'ok' || e === 'alerta' || e === 'resuelta') ? e : '';
+    html += '<div class="card ' + cls + '">';
+    html += '<div class="fila1"><span class="ruta">' + esc(x.r) + '</span><span class="cajon">' + (x.c ? 'Cajón ' + x.c : '') + '</span></div>';
+    if (x.s === null || x.s === undefined) html += '<div class="sindato">Sin cantidad en el cuadre</div>';
+    else html += '<div class="cant"><b>' + esc(x.s) + '</b><span>paquetes (Stowed)</span></div>';
+    if (e === 'ok') html += '<div class="estado">✅ Cuadrada · ' + esc(x.e.l) + ' · ' + hm(x.e.h) + '</div>';
+    else if (e === 'alerta') html += '<div class="estado">⚠️ ' + esc(x.e.m) + ' · ' + esc(x.e.l) + ' · ' + hm(x.e.h) + '<br>Esperando a liderazgo</div>';
+    else if (e === 'resuelta') html += '<div class="estado">✔ Alerta revisada por liderazgo · ' + hm(x.e.h) + '</div>';
+    html += '<div class="btns">';
+    if (e === 'ok') {
+      html += '<button class="b-quitar" onclick="quitar(\'' + esc(x.r) + '\')">Quitar ✅</button>';
+      html += '<button class="b-alerta" onclick="abrirAlerta(\'' + esc(x.r) + '\')">⚠️ Alerta</button>';
+    } else {
+      var conf = (confirmando === x.r);
+      html += '<button class="b-ok' + (conf ? ' confirmar' : '') + '" onclick="tocarOk(\'' + esc(x.r) + '\')">' + (conf ? 'Toca otra vez ✅' : '✅ Cuadrada') + '</button>';
+      html += '<button class="b-alerta" onclick="abrirAlerta(\'' + esc(x.r) + '\')">⚠️ Alerta</button>';
+    }
+    html += '</div></div>';
+  });
+  document.getElementById('lista').innerHTML = html;
+}
+
+// ---------- Acciones ----------
+function accion(params, okMsg) {
+  if (enviando) return;
+  enviando = true;
+  params.t = TOKEN; params.login = LOGIN; params.dev = DEV;
+  llamar(params, function(r){
+    enviando = false;
+    if (r.ok) { aplicar(r); toast(okMsg, 'ok'); return; }
+    if (!manejarRechazo(r)) toast(mensajeMotivo(r.motivo), 'error');
+    if (r.motivo === 'ruta') consultar();
+  });
+}
+
+function tocarOk(ruta) {
+  if (confirmando === ruta) {
+    clearTimeout(confirmTimer); confirmando = null;
+    accion({ op: 'ok', ruta: ruta }, '✅ ' + ruta + ' cuadrada');
+    return;
+  }
+  confirmando = ruta; render();
+  clearTimeout(confirmTimer);
+  confirmTimer = setTimeout(function(){ confirmando = null; render(); }, 3000);
+}
+function quitar(ruta) {
+  if (!confirm('¿Quitar el ✅ de ' + ruta + '?')) return;
+  accion({ op: 'quitar', ruta: ruta }, ruta + ' regresó a pendiente');
+}
+
+function abrirAlerta(ruta) {
+  alertaRuta = ruta; alertaMotivo = '';
+  document.getElementById('mAlertaTitulo').textContent = '⚠️ Alerta · ' + ruta;
+  document.getElementById('inComentario').value = '';
+  pintarMotivos();
+  document.getElementById('mAlerta').classList.add('activa');
+}
+function pintarMotivos() {
+  document.getElementById('motivos').innerHTML = MOTIVOS.map(function(m, i){
+    return '<button class="' + (alertaMotivo === m ? 'sel' : '') + '" onclick="elegirMotivo(' + i + ')">' + esc(m) + '</button>';
+  }).join('');
+}
+function elegirMotivo(i) { alertaMotivo = MOTIVOS[i]; pintarMotivos(); }
+function cerrarAlerta() { document.getElementById('mAlerta').classList.remove('activa'); alertaRuta = null; }
+function enviarAlerta() {
+  var c = document.getElementById('inComentario').value.trim();
+  if (!alertaMotivo) { toast('Elige el motivo de la alerta', 'error'); return; }
+  if (alertaMotivo === 'Otro' && !c) { toast('Escribe un comentario para "Otro"', 'error'); return; }
+  var ruta = alertaRuta;
+  cerrarAlerta();
+  accion({ op: 'alerta', ruta: ruta, m: alertaMotivo, c: c }, '⚠️ Alerta de ' + ruta + ' enviada a liderazgo');
+}
+
+// ---------- Confidencialidad ----------
+function actualizarMarca() {
+  var el = document.getElementById('marca');
+  if (!LOGIN) { el.style.backgroundImage = 'none'; return; }
+  var d = new Date();
+  var txt = LOGIN + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · DSL1 CONFIDENCIAL';
+  var x = txt.replace(/[&<>"']/g, '');
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">' +
+    '<text x="150" y="95" text-anchor="middle" transform="rotate(-28 150 85)" font-family="Arial" font-size="15" font-weight="700" fill="rgba(20,30,60,0.13)">' + x + '</text></svg>';
+  el.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+}
+function ocultar() { document.getElementById('cortina').classList.add('activa'); }
+function intentarMostrar() { if (!document.hidden) document.getElementById('cortina').classList.remove('activa'); }
+document.addEventListener('visibilitychange', function(){
+  if (document.hidden) ocultar();
+  else if (LOGIN) consultar();
+});
+window.addEventListener('blur', ocultar);
+window.addEventListener('pagehide', ocultar);
+['copy', 'cut', 'dragstart', 'selectstart'].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    var t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    e.preventDefault();
+  });
+});
+window.addEventListener('beforeprint', ocultar);
+setInterval(actualizarMarca, 30000);
+setInterval(function(){ if (LOGIN) revisarRed(); }, 5000);
+
+// ---------- Inicio ----------
+(function iniciar(){
+  var q = location.search.replace(/^\?/, '').split('&');
+  for (var i = 0; i < q.length; i++) {
+    var kv = q[i].split('=');
+    if (kv[0] === 't') TOKEN = decodeURIComponent(kv[1] || '');
+  }
+  DEV = idCelular();
+  // El código del QR se guarda solo por el día, para que recargar la página no saque al AA
+  var tGuardado = null;
+  try { tGuardado = JSON.parse(leerLocal('cq_t') || 'null'); } catch(e) {}
+  if (TOKEN) guardarLocal('cq_t', JSON.stringify({ f: hoyStr(), t: TOKEN }));
+  else if (tGuardado && tGuardado.f === hoyStr()) TOKEN = tGuardado.t;
+  if (!TOKEN) { pantalla('pSinQR'); return; }
+  // Quitar el código de la barra de direcciones (si se comparte el link ya no lleva el código)
+  try { history.replaceState(null, '', location.pathname); } catch(e) {}
+  var ses = null;
+  try { ses = JSON.parse(leerLocal('cq_sesion') || 'null'); } catch(e) {}
+  if (ses && ses.f === hoyStr() && ses.t === TOKEN && ses.l) {
+    LOGIN = ses.l;
+    llamar({ op: 'estado', t: TOKEN, login: LOGIN, dev: DEV }, function(r){
+      if (r.ok) abrirMain(r);
+      else if (!manejarRechazo(r)) { pantalla('pLogin'); document.getElementById('inLogin').value = LOGIN; document.getElementById('msgLogin').textContent = mensajeMotivo(r.motivo); LOGIN = ''; }
+    });
+    return;
+  }
+  pantalla('pLogin');
+  setTimeout(function(){ try { document.getElementById('inLogin').focus(); } catch(e) {} }, 300);
+})();
+</script>
+</body>
+</html>
