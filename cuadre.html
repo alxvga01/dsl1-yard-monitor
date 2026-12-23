@@ -492,8 +492,12 @@ function actualizarMarca() {
   var d = new Date();
   var txt = LOGIN + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · DSL1 CONFIDENCIAL';
   var x = txt.replace(/[&<>"']/g, '');
-  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="170">' +
-    '<text x="150" y="95" text-anchor="middle" transform="rotate(-28 150 85)" font-family="Arial" font-size="15" font-weight="700" fill="rgba(20,30,60,0.13)">' + x + '</text></svg>';
+  // Más visible (v23-dic-6): texto más grande, más oscuro y en dos líneas por mosaico
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="150">' +
+    '<g transform="rotate(-28 130 75)" font-family="Arial" font-weight="800" text-anchor="middle">' +
+    '<text x="130" y="68" font-size="19" fill="rgba(20,30,60,0.24)">' + x.split(' · ')[0] + '</text>' +
+    '<text x="130" y="90" font-size="12" fill="rgba(20,30,60,0.22)">' + x.split(' · ').slice(1).join(' · ') + '</text>' +
+    '</g></svg>';
   el.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
 }
 function ocultar() { document.getElementById('cortina').classList.add('activa'); }
