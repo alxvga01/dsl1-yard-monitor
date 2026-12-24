@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-store">
 <title>DSL1 — Cuadre de Rutas</title>
-<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-6 -->
+<!-- DSL1 Yard Monitor · Cuadre de Rutas para AAs · v23-dic-10 -->
 <style>
 :root {
   --bg: #f0f2f5; --surface: #ffffff; --text: #1a1e2e; --sec: #5a6478; --muted: #8a93a6;
@@ -74,6 +74,7 @@ body { min-height: 100vh; padding-bottom: 40px; }
 .card .cant b { font-size: 40px; font-weight: 900; line-height: 1; }
 .card .cant span { font-size: 14px; color: var(--sec); font-weight: 700; }
 .card .ajuste { font-size: 13px; font-weight: 700; color: #E65100; background: #FFF3E0; border-radius: 8px; padding: 6px 8px; margin: 4px 0; }
+.card .da { font-size: 15px; font-weight: 700; color: var(--sec); margin-top: 2px; }
 .card .sindato { font-size: 15px; color: var(--muted); font-weight: 700; margin: 8px 0; }
 .card .estado { font-size: 13px; font-weight: 700; margin: 6px 0 2px; }
 .card.ok .estado { color: var(--ok); }
@@ -163,7 +164,7 @@ body { min-height: 100vh; padding-bottom: 40px; }
   </div>
   <div class="aviso" id="avisoCuadre">Liderazgo todavía no carga el cuadre del día. Las cantidades aparecerán cuando lo carguen.</div>
   <div class="aviso" id="avisoRed" style="background:#FFEBEE;color:#b71c1c;border-color:#ef9a9a;">Sin conexión con el servidor. Revisa tu internet.</div>
-  <div class="buscar"><input id="inBuscar" type="text" placeholder="Buscar ruta (ej. SV12)" oninput="render()"></div>
+  <div class="buscar"><input id="inBuscar" type="text" placeholder="Buscar ruta o DA (ej. SV12)" oninput="render()"></div>
   <div class="lista" id="lista"></div>
 </div>
 
@@ -394,7 +395,7 @@ function render() {
   document.getElementById('nAl').textContent = nAl;
   document.getElementById('avisoCuadre').style.display = cargado ? 'none' : 'block';
 
-  var lista = rutas.filter(function(x){ return !filtro || x.r.indexOf(filtro) > -1; });
+  var lista = rutas.filter(function(x){ return !filtro || x.r.indexOf(filtro) > -1 || String(x.da || '').toUpperCase().indexOf(filtro) > -1; });
   var html = '';
   if (!rutas.length) html = '<div class="vacio">Todavía no hay rutas en el yard.<br>Aparecerán aquí conforme vayan ingresando.</div>';
   else if (!lista.length) html = '<div class="vacio">No hay rutas que coincidan con "' + esc(filtro) + '".</div>';
@@ -414,6 +415,7 @@ function render() {
     var cls = (e === 'ok' || e === 'alerta' || e === 'resuelta') ? e : '';
     html += '<div class="card ' + cls + '">';
     html += '<div class="fila1"><span class="ruta">' + esc(x.r) + '</span><span class="cajon">' + (x.c ? 'Cajón ' + x.c : '') + '</span></div>';
+    if (x.da) html += '<div class="da">👤 ' + esc(x.da) + '</div>';
     if (x.s === null || x.s === undefined) html += '<div class="sindato">Sin cantidad en el cuadre</div>';
     else html += '<div class="cant"><b' + (x.aj ? ' style="color:#E65100"' : '') + '>' + esc(x.s) + '</b><span>paquetes' + (x.aj ? '' : ' (Stowed)') + '</span></div>';
     if (x.aj) html += '<div class="ajuste">✏️ Ajustada por liderazgo' + (x.aj.o !== null && x.aj.o !== undefined ? ' (SCC: ' + esc(x.aj.o) + ')' : '') + (x.aj.a ? ' · autorizó ' + esc(x.aj.a) : '') + (x.aj.n ? '<br>' + esc(x.aj.n) : '') + '</div>';
@@ -492,7 +494,7 @@ function actualizarMarca() {
   var d = new Date();
   var txt = LOGIN + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' · DSL1 CONFIDENCIAL';
   var x = txt.replace(/[&<>"']/g, '');
-  // Más visible (v23-dic-6): texto más grande, más oscuro y en dos líneas por mosaico
+  // Más visible (v23-dic-10): texto más grande, más oscuro y en dos líneas por mosaico
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="260" height="150">' +
     '<g transform="rotate(-28 130 75)" font-family="Arial" font-weight="800" text-anchor="middle">' +
     '<text x="130" y="68" font-size="19" fill="rgba(20,30,60,0.24)">' + x.split(' · ')[0] + '</text>' +
